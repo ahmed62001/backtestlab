@@ -26,9 +26,7 @@ from sqlalchemy import delete, func, select, update
 
 from .db import AuthAttempt, PasswordReset, RefreshToken, SessionLocal, User, init_db
 
-SECRET = os.environ.get(
-    "LOCAL_JWT_SECRET", "dev-secret-change-me-do-not-use-in-production-0001"
-)
+SECRET = os.environ.get("LOCAL_JWT_SECRET", "dev-secret-change-me-do-not-use-in-production-0001")
 ACCESS_TTL_MIN = int(os.environ.get("JWT_ACCESS_MIN", "30"))
 REFRESH_TTL_DAYS = int(os.environ.get("JWT_REFRESH_DAYS", "14"))
 LOGIN_MAX_PER_MIN = int(os.environ.get("LOGIN_MAX_PER_MIN", "20"))

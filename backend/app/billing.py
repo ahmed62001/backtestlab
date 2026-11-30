@@ -52,7 +52,9 @@ def is_stripe_configured() -> bool:
     return billing_enabled() and bool(_stripe_secret())
 
 
-def verify_stripe_signature(payload: bytes, sig_header: str, secret: str, tolerance_s: int = 300) -> bool:
+def verify_stripe_signature(
+    payload: bytes, sig_header: str, secret: str, tolerance_s: int = 300
+) -> bool:
     """Verify Stripe-Signature header (t=<ts>,v1=<hmac_sha256>)."""
     if not sig_header or not secret:
         return False
@@ -154,7 +156,9 @@ def process_stripe_webhook(raw_body: bytes, sig_header: str) -> dict[str, Any]:
         now_iso = dt.datetime.now(dt.UTC).isoformat()
 
         if event_type == "checkout.session.completed":
-            uid = str(obj.get("client_reference_id") or (obj.get("metadata") or {}).get("user_id") or "")
+            uid = str(
+                obj.get("client_reference_id") or (obj.get("metadata") or {}).get("user_id") or ""
+            )
             cid = str(obj.get("customer") or "")
             sid = str(obj.get("subscription") or "")
             if uid:
@@ -162,7 +166,9 @@ def process_stripe_webhook(raw_body: bytes, sig_header: str) -> dict[str, Any]:
         elif event_type in ("customer.subscription.updated", "customer.subscription.deleted"):
             cid = str(obj.get("customer") or "")
             sid = str(obj.get("id") or "")
-            status = str(obj.get("status") or ("canceled" if event_type.endswith("deleted") else "active"))
+            status = str(
+                obj.get("status") or ("canceled" if event_type.endswith("deleted") else "active")
+            )
             cancel_end = bool(obj.get("cancel_at_period_end", False))
             period_end = str(obj.get("current_period_end") or "")
             plan = "pro" if status in ("active", "trialing", "past_due") else "free"

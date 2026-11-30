@@ -39,14 +39,14 @@ class _Recorder:
 
     @property
     def body(self) -> bytes:
-        return b"".join(m.get("body", b"") for m in self.messages if m["type"] == "http.response.body")
+        return b"".join(
+            m.get("body", b"") for m in self.messages if m["type"] == "http.response.body"
+        )
 
     def headers(self) -> dict[str, str]:
         for m in self.messages:
             if m["type"] == "http.response.start":
-                return {
-                    k.decode().lower(): v.decode() for k, v in m.get("headers", [])
-                }
+                return {k.decode().lower(): v.decode() for k, v in m.get("headers", [])}
         return {}
 
 
@@ -199,7 +199,6 @@ def test_cancellation_is_propagated_not_converted_to_500():
 
 
 def test_websocket_scope_passes_through_unmodified():
-    app = create_app()
     seen: list[dict] = []
     sent: list[dict] = []
 
@@ -232,7 +231,6 @@ def test_websocket_scope_passes_through_unmodified():
 
 def test_abnormal_websocket_disconnect_code_1006_is_handled():
     """The ASGI server delivers code 1006 after an abnormal close."""
-    app = create_app()
 
     async def ws_downstream(scope, receive, send):
         await send({"type": "websocket.accept"})

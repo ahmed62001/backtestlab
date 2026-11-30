@@ -33,8 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: '3.13'}
-        cache: 'pip'
+        with: {python-version: '3.13', cache: 'pip'}
       - run: pip install -r backend/requirements-dev.txt
       - run: cd backend && ruff check .
       - run: cd backend && ruff format --check .
@@ -51,8 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: '3.13'}
-        cache: 'pip'
+        with: {python-version: '3.13', cache: 'pip'}
       - run: pip install -r backend/requirements-dev.txt
       - run: cd backend && DATABASE_URL=sqlite:////tmp/ci_sqlite.db python -m alembic upgrade head
       - run: cd backend && rm -f /tmp/bt_test.db && python -m pytest tests/ -q --cov=app --cov-fail-under=70 -p no:cacheprovider
@@ -78,8 +76,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: '3.13'}
-        cache: 'pip'
+        with: {python-version: '3.13', cache: 'pip'}
       - run: pip install -r backend/requirements-dev.txt
       - run: cd backend && DATABASE_URL=postgresql+psycopg://btlab:ci-only-password@localhost:5432/btlab python -m alembic upgrade head
       - run: cd backend && DATABASE_URL=postgresql+psycopg://btlab:ci-only-password@localhost:5432/btlab python -m alembic downgrade 5d8a7492f5a8
@@ -94,8 +91,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: '3.13'}
-        cache: 'pip'
+        with: {python-version: '3.13', cache: 'pip'}
       - run: pip install -r backend/requirements-dev.txt
       - run: pip check
       - run: pip-audit -r backend/requirements.txt -r backend/requirements-providers.txt -r backend/requirements-dev.txt
@@ -127,8 +123,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 20, cache: 'npm'}
       - uses: actions/setup-python@v5
-        with: {python-version: '3.13'}
-        cache: 'pip'
+        with: {python-version: '3.13', cache: 'pip'}
       - run: npm ci
       - run: pip install -r backend/requirements-dev.txt
       - run: npx playwright install --with-deps chromium
@@ -154,5 +149,5 @@ jobs:
       - run: pip install -r backend/requirements-dev.txt
       - run: cd backend && python scripts/smoke_providers.py
         env:
-          STOOQ_API_KEY: ${{ secrets.STOOOQ_API_KEY }}
+          STOOQ_API_KEY: ${{ secrets.STOOQ_API_KEY }}
           ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}

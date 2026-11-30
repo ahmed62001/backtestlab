@@ -705,7 +705,11 @@ def _validate_backtest_input(body: dict[str, Any]) -> None:
             )
         if sl_mode != "none":
             sl_pct = sl.get("pct")
-            if isinstance(sl_pct, bool) or not isinstance(sl_pct, (int, float)) or not (0 < float(sl_pct) <= 95):
+            if (
+                isinstance(sl_pct, bool)
+                or not isinstance(sl_pct, (int, float))
+                or not (0 < float(sl_pct) <= 95)
+            ):
                 raise HTTPException(
                     422,
                     detail={"code": "BAD_INPUT", "message": "stopLoss.pct must be in (0, 95]"},
@@ -721,11 +725,18 @@ def _validate_backtest_input(body: dict[str, Any]) -> None:
         if tp_mode not in ("none", "fixed_pct"):
             raise HTTPException(
                 422,
-                detail={"code": "BAD_INPUT", "message": "takeProfit.mode must be none or fixed_pct"},
+                detail={
+                    "code": "BAD_INPUT",
+                    "message": "takeProfit.mode must be none or fixed_pct",
+                },
             )
         if tp_mode != "none":
             tp_pct = tp.get("pct")
-            if isinstance(tp_pct, bool) or not isinstance(tp_pct, (int, float)) or not (0 < float(tp_pct) <= 1000):
+            if (
+                isinstance(tp_pct, bool)
+                or not isinstance(tp_pct, (int, float))
+                or not (0 < float(tp_pct) <= 1000)
+            ):
                 raise HTTPException(
                     422,
                     detail={"code": "BAD_INPUT", "message": "takeProfit.pct must be in (0, 1000]"},
@@ -747,17 +758,28 @@ def _validate_backtest_input(body: dict[str, Any]) -> None:
                 },
             )
         max_alloc = ps.get("maxAllocationPct", 100)
-        if isinstance(max_alloc, bool) or not isinstance(max_alloc, (int, float)) or not (1 <= float(max_alloc) <= 100):
+        if (
+            isinstance(max_alloc, bool)
+            or not isinstance(max_alloc, (int, float))
+            or not (1 <= float(max_alloc) <= 100)
+        ):
             raise HTTPException(
                 422,
                 detail={"code": "BAD_INPUT", "message": "maxAllocationPct must be in [1, 100]"},
             )
         val = ps.get("value")
         if ps_mode == "pct_equity" and val is not None:
-            if isinstance(val, bool) or not isinstance(val, (int, float)) or not (1 <= float(val) <= 100):
+            if (
+                isinstance(val, bool)
+                or not isinstance(val, (int, float))
+                or not (1 <= float(val) <= 100)
+            ):
                 raise HTTPException(
                     422,
-                    detail={"code": "BAD_INPUT", "message": "positionSizing.value (%) must be in [1, 100]"},
+                    detail={
+                        "code": "BAD_INPUT",
+                        "message": "positionSizing.value (%) must be in [1, 100]",
+                    },
                 )
         elif ps_mode == "fixed_amount":
             if isinstance(val, bool) or not isinstance(val, (int, float)) or float(val) <= 0:
@@ -766,12 +788,23 @@ def _validate_backtest_input(body: dict[str, Any]) -> None:
                     detail={"code": "BAD_INPUT", "message": "fixed_amount value must be > 0"},
                 )
         elif ps_mode == "risk_based":
-            if isinstance(val, bool) or not isinstance(val, (int, float)) or not (0.1 <= float(val) <= 25):
+            if (
+                isinstance(val, bool)
+                or not isinstance(val, (int, float))
+                or not (0.1 <= float(val) <= 25)
+            ):
                 raise HTTPException(
                     422,
-                    detail={"code": "BAD_INPUT", "message": "risk_based value (%) must be in [0.1, 25]"},
+                    detail={
+                        "code": "BAD_INPUT",
+                        "message": "risk_based value (%) must be in [0.1, 25]",
+                    },
                 )
-            if not isinstance(sl, dict) or sl.get("mode") == "none" or float(sl.get("pct", 0) or 0) <= 0:
+            if (
+                not isinstance(sl, dict)
+                or sl.get("mode") == "none"
+                or float(sl.get("pct", 0) or 0) <= 0
+            ):
                 raise HTTPException(
                     422,
                     detail={
@@ -794,10 +827,17 @@ def _validate_backtest_input(body: dict[str, Any]) -> None:
             )
         if v_mode == "split" and val_cfg.get("inSamplePct") is not None:
             is_pct = val_cfg.get("inSamplePct")
-            if isinstance(is_pct, bool) or not isinstance(is_pct, (int, float)) or not (50 <= float(is_pct) <= 85):
+            if (
+                isinstance(is_pct, bool)
+                or not isinstance(is_pct, (int, float))
+                or not (50 <= float(is_pct) <= 85)
+            ):
                 raise HTTPException(
                     422,
-                    detail={"code": "BAD_INPUT", "message": "validation.inSamplePct must be in [50, 85]"},
+                    detail={
+                        "code": "BAD_INPUT",
+                        "message": "validation.inSamplePct must be in [50, 85]",
+                    },
                 )
     # dataProvider
     provider_id = str(body.get("dataProvider", "")).strip()
@@ -1967,9 +2007,13 @@ def create_app() -> FastAPI:
             )
         base = app_base_url()
         try:
-            return create_checkout_session(u, f"{base}/billing?status=success", f"{base}/billing?status=cancel")
+            return create_checkout_session(
+                u, f"{base}/billing?status=success", f"{base}/billing?status=cancel"
+            )
         except RuntimeError as e:
-            raise HTTPException(502, detail={"code": "BILLING_PROVIDER_ERROR", "message": str(e)}) from e
+            raise HTTPException(
+                502, detail={"code": "BILLING_PROVIDER_ERROR", "message": str(e)}
+            ) from e
 
     @app.post("/api/v1/billing/portal")
     def portal(request: Request, u: User = Depends(current_user)):  # noqa: B008
@@ -1983,9 +2027,13 @@ def create_app() -> FastAPI:
         try:
             return create_portal_session(u, f"{app_base_url()}/billing")
         except LookupError:
-            raise HTTPException(404, detail={"code": "NO_BILLING_CUSTOMER", "message": "No subscription found"}) from None
+            raise HTTPException(
+                404, detail={"code": "NO_BILLING_CUSTOMER", "message": "No subscription found"}
+            ) from None
         except RuntimeError as e:
-            raise HTTPException(502, detail={"code": "BILLING_PROVIDER_ERROR", "message": str(e)}) from e
+            raise HTTPException(
+                502, detail={"code": "BILLING_PROVIDER_ERROR", "message": str(e)}
+            ) from e
 
     @app.post("/api/v1/billing/webhook")
     async def webhook(request: Request):
@@ -2016,7 +2064,9 @@ def create_app() -> FastAPI:
                 status_code=501,
             )
         except PermissionError:
-            raise HTTPException(400, detail={"code": "INVALID_SIGNATURE", "message": "Invalid signature"}) from None
+            raise HTTPException(
+                400, detail={"code": "INVALID_SIGNATURE", "message": "Invalid signature"}
+            ) from None
         except ValueError as e:
             raise HTTPException(400, detail={"code": "BAD_INPUT", "message": str(e)}) from e
 

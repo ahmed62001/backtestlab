@@ -28,6 +28,7 @@ os.environ.setdefault("DATABASE_URL", "sqlite:////tmp/bt_test.db")
 import app.streaming as streaming  # noqa: E402
 from app.main import create_app  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
+from starlette.websockets import WebSocketDisconnect  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -218,26 +219,33 @@ def test_ws_ticket_requires_auth(client):
 
 def test_ws_rejects_missing_token(client):
     c, _ = client
-    with pytest.raises(Exception) as exc_info:
-        with c.websocket_connect("/api/v1/market/stream") as ws:
-            ws.receive_json()
+    with (
+        pytest.raises(WebSocketDisconnect) as exc_info,
+        c.websocket_connect("/api/v1/market/stream") as ws,
+    ):
+        ws.receive_json()
     assert getattr(exc_info.value, "code", None) == 4401 or "4401" in str(exc_info.value)
 
 
 def test_ws_rejects_legacy_jwt_query_param(client):
     """Long-lived access JWT in ?token= must never be accepted."""
     c, tok = client
-    with pytest.raises(Exception):
-        with c.websocket_connect(f"/api/v1/market/stream?token={tok}") as ws:
-            ws.receive_json()
+    with (
+        pytest.raises(WebSocketDisconnect),
+        c.websocket_connect(f"/api/v1/market/stream?token={tok}") as ws,
+    ):
+        ws.receive_json()
 
 
 def test_ws_rejects_bad_ticket(client):
     c, _ = client
-    with pytest.raises(Exception), c.websocket_connect(
-        "/api/v1/market/stream",
-        subprotocols=["btlab.v1", "ticket.not-a-valid-ticket"],
-    ) as ws:
+    with (
+        pytest.raises(WebSocketDisconnect),
+        c.websocket_connect(
+            "/api/v1/market/stream",
+            subprotocols=["btlab.v1", "ticket.not-a-valid-ticket"],
+        ) as ws,
+    ):
         ws.receive_json()
 
 
@@ -252,10 +260,13 @@ def test_ws_rejects_reused_ticket(client, monkeypatch):
         hello = ws.receive_json()
         assert hello["event"] == "connected"
     # Second use of the same ticket must fail.
-    with pytest.raises(Exception), c.websocket_connect(
-        "/api/v1/market/stream",
-        subprotocols=["btlab.v1", f"ticket.{ticket}"],
-    ) as ws:
+    with (
+        pytest.raises(WebSocketDisconnect),
+        c.websocket_connect(
+            "/api/v1/market/stream",
+            subprotocols=["btlab.v1", f"ticket.{ticket}"],
+        ) as ws,
+    ):
         ws.receive_json()
 
 
@@ -266,10 +277,13 @@ def test_ws_rejects_expired_ticket(client, monkeypatch):
     # Advance monotonic clock past TTL.
     real_mono = time.monotonic
     monkeypatch.setattr(time, "monotonic", lambda: real_mono() + 10.0)
-    with pytest.raises(Exception), c.websocket_connect(
-        "/api/v1/market/stream",
-        subprotocols=["btlab.v1", f"ticket.{ticket}"],
-    ) as ws:
+    with (
+        pytest.raises(WebSocketDisconnect),
+        c.websocket_connect(
+            "/api/v1/market/stream",
+            subprotocols=["btlab.v1", f"ticket.{ticket}"],
+        ) as ws,
+    ):
         ws.receive_json()
 
 
@@ -371,7 +385,9 @@ def test_full_stream_pipeline_with_fake_provider(client, loopback, monkeypatch):
                         {
                             "event": "subscribe-status",
                             "status": "ok",
-                            "success": [{"symbol": s, "exchange": "X", "type": "Common Stock"} for s in syms],
+                            "success": [
+                                {"symbol": s, "exchange": "X", "type": "Common Stock"} for s in syms
+                            ],
                             "fails": [],
                         }
                     )
@@ -438,7 +454,10 @@ def test_full_stream_pipeline_with_fake_provider(client, loopback, monkeypatch):
                     err = msg
             assert sub is not None, f"expected subscribed event, got {sub!r}/{err!r}"
             assert set(sub["symbols"]) == {"AAPL", "NVDA"}
-            assert err is not None and err["errors"][0] == {"symbol": "MSFT", "reason": "subscription_limit"}
+            assert err is not None and err["errors"][0] == {
+                "symbol": "MSFT",
+                "reason": "subscription_limit",
+            }
             # Upstream price events forwarded to the frontend socket.
             seen = set()
             deadline = time.time() + 8

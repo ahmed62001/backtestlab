@@ -93,7 +93,7 @@ def test_blocked_failure_records_cooldown(monkeypatch):
         raise ProviderError("stooq", "UPSTREAM_BLOCKED", "challenge")
 
     monkeypatch.setattr(StooqProvider, "fetch_ohlcv_raw", blocked)
-    monkeypatch.setattr("app.data_providers.base.cache_read", lambda key: None)
+    monkeypatch.setattr("app.data_providers.base.cache_read", lambda *args, **kwargs: None)
     monkeypatch.setattr("app.data_providers.base.RETRY_ATTEMPTS", 1)
     clear_cooldown("stooq")
     with pytest.raises(ProviderError):

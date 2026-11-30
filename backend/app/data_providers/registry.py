@@ -508,7 +508,9 @@ def fetch_bars(
     symbol = normalize_symbol(symbol)
 
     if requested is None or requested == "":
-        provider = resolve_provider_for_instrument(symbol, requested=None, interval=interval, user_id=user_id)
+        provider = resolve_provider_for_instrument(
+            symbol, requested=None, interval=interval, user_id=user_id
+        )
     else:
         provider = resolve_for_request(requested, user_id=user_id)
     primary_id = provider.id

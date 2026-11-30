@@ -4,17 +4,13 @@ and instrument identity preservation.
 
 from __future__ import annotations
 
-import pytest
 import pandas as pd
-
-from app.instruments import get_instrument, normalize_symbol, asset_class_for
+from app.data_providers.base import ProviderError
+from app.data_providers.registry import _providers_compatible
 from app.data_providers.routing import (
     get_asset_routing_candidates,
-    resolve_primary_provider,
-    resolve_provider_for_instrument,
 )
-from app.data_providers.registry import _providers_compatible, fetch_bars
-from app.data_providers.base import ProviderError, BarsResult
+from app.instruments import asset_class_for, normalize_symbol
 
 
 def test_asset_class_mapping_all_categories():
@@ -104,8 +100,8 @@ def test_automatic_failover_mechanism(monkeypatch, tmp_path):
     it automatically fails over to the next compatible provider in asset preferences."""
     import app.data_providers.base as base_mod
     import app.data_providers.registry as reg
-    from app.data_providers.twelvedata import TwelveDataProvider
     from app.data_providers.binance_public import BinancePublicProvider
+    from app.data_providers.twelvedata import TwelveDataProvider
 
     monkeypatch.setattr(base_mod, "CACHE_DIR", tmp_path)
     monkeypatch.setattr(base_mod, "RETRY_BACKOFF_S", 0.0)

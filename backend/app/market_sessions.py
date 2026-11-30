@@ -355,9 +355,7 @@ def freshness_metadata(
             expected_date is not None
             and (last_completed is None or last_completed.date() < expected_date)
         )
-        status = "stale" if stale else (
-            "delayed" if provider in _DELAYED_PROVIDERS else "fresh"
-        )
+        status = "stale" if stale else ("delayed" if provider in _DELAYED_PROVIDERS else "fresh")
     else:
         if session.is_open(now):
             stale = expected is not None and last_candle < expected
@@ -366,12 +364,9 @@ def freshness_metadata(
             # but allow the documented publication delay before calling it stale.
             threshold = expected - allowance if expected is not None else None
             stale = bool(
-                threshold is not None
-                and (last_completed is None or last_completed < threshold)
+                threshold is not None and (last_completed is None or last_completed < threshold)
             )
-        status = "stale" if stale else (
-            "delayed" if provider in _DELAYED_PROVIDERS else "fresh"
-        )
+        status = "stale" if stale else ("delayed" if provider in _DELAYED_PROVIDERS else "fresh")
 
     if interval == "1W" and last_candle is not None and last_completed is None:
         status = "incomplete"
@@ -381,9 +376,7 @@ def freshness_metadata(
         "provider": provider,
         "interval": interval,
         "last_candle_timestamp": last_candle.isoformat() if last_candle else None,
-        "last_completed_candle_timestamp": (
-            last_completed.isoformat() if last_completed else None
-        ),
+        "last_completed_candle_timestamp": (last_completed.isoformat() if last_completed else None),
         "fetched_at": fetched_at.isoformat() if fetched_at else None,
         "cache_age_seconds": max(0, int(cache_age_s)),
         "served_from_cache": bool(served_from_cache),

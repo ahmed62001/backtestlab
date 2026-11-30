@@ -85,7 +85,9 @@ def _probe_provider_matrix() -> list[dict[str, Any]]:
                     "test": label,
                     "symbol": sym,
                     "interval": iv,
-                    "status": "ENTITLEMENT_OR_PLAN" if exc.code in ("PROVIDER_NOT_ENTITLED", "RATE_LIMITED") else "FAIL",
+                    "status": "ENTITLEMENT_OR_PLAN"
+                    if exc.code in ("PROVIDER_NOT_ENTITLED", "RATE_LIMITED")
+                    else "FAIL",
                     "bars": 0,
                     "latency_ms": ms_lat,
                     "note": f"{exc.code}",
@@ -125,7 +127,9 @@ def _probe_provider_matrix() -> list[dict[str, Any]]:
                     "test": label,
                     "symbol": sym,
                     "interval": iv,
-                    "status": "NO_DATA_OR_DELAYED" if exc.code in ("UNKNOWN_SYMBOL", "PROVIDER_NOT_ENTITLED") else "FAIL",
+                    "status": "NO_DATA_OR_DELAYED"
+                    if exc.code in ("UNKNOWN_SYMBOL", "PROVIDER_NOT_ENTITLED")
+                    else "FAIL",
                     "bars": 0,
                     "latency_ms": ms_lat,
                     "note": f"{exc.code}",
@@ -192,7 +196,7 @@ async def _probe_twelvedata_ws() -> dict[str, Any]:
             while time.monotonic() < deadline:
                 try:
                     raw = await asyncio.wait_for(ws.recv(), timeout=4.0)
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     continue
                 msg = json.loads(raw)
                 if msg.get("event") == "subscribe-status":
@@ -205,13 +209,19 @@ async def _probe_twelvedata_ws() -> dict[str, Any]:
                     }
                     break
             return {
-                "status": "PASS" if tick else ("SUBSCRIBED_NO_TICK" if sub_status == "ok" else "FAIL"),
+                "status": "PASS"
+                if tick
+                else ("SUBSCRIBED_NO_TICK" if sub_status == "ok" else "FAIL"),
                 "sub_status": sub_status,
                 "tick": tick,
                 "latency_ms": int((time.monotonic() - t0) * 1000),
             }
     except Exception as exc:  # noqa: BLE001
-        return {"status": "FAIL", "error": type(exc).__name__, "latency_ms": int((time.monotonic() - t0) * 1000)}
+        return {
+            "status": "FAIL",
+            "error": type(exc).__name__,
+            "latency_ms": int((time.monotonic() - t0) * 1000),
+        }
 
 
 def _probe_app_e2e() -> dict[str, Any]:
@@ -281,11 +291,17 @@ def _probe_app_e2e() -> dict[str, Any]:
         "catalog_polygon_available": by_id["polygon"]["available"],
         "catalog_fred_available": by_id["fred"]["available"],
         "bt_twelvedata_status": bt_td.status_code,
-        "bt_twelvedata_provider": bt_td.json().get("provenance", {}).get("provider") if bt_td.status_code in (200, 201) else bt_td.text[:120],
+        "bt_twelvedata_provider": bt_td.json().get("provenance", {}).get("provider")
+        if bt_td.status_code in (200, 201)
+        else bt_td.text[:120],
         "bt_massive_status": bt_ms.status_code,
-        "bt_massive_provider": bt_ms.json().get("provenance", {}).get("provider") if bt_ms.status_code in (200, 201) else bt_ms.text[:120],
+        "bt_massive_provider": bt_ms.json().get("provenance", {}).get("provider")
+        if bt_ms.status_code in (200, 201)
+        else bt_ms.text[:120],
         "macro_gdp_status": macro_gdp.status_code,
-        "macro_gdp_count": macro_gdp.json().get("validCount") if macro_gdp.status_code == 200 else 0,
+        "macro_gdp_count": macro_gdp.json().get("validCount")
+        if macro_gdp.status_code == 200
+        else 0,
         "ws_ticket_status": ws_tkt.status_code,
     }
 

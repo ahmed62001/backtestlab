@@ -326,7 +326,7 @@ class SpotBacktestEngine(_BaseEngineCls):  # type: ignore[misc,valid-type]
             return float(int(s // lot) * lot)
         if not self.profile.fractional or self.profile.qty_precision == 0:
             return float(math.floor(s))
-        factor = 10 ** self.profile.qty_precision
+        factor = 10**self.profile.qty_precision
         return math.floor(s * factor) / factor
 
     def calc_commission(self, size: float, price: float, direction: int, is_open: bool) -> float:

@@ -222,6 +222,7 @@ def quotes(symbols: str = Query(default=""), u: User = Depends(current_user)):  
         if inst and "twelvedata" in inst.providers and _td_configured():
             td_batch_symbols.append(s)
     if td_batch_symbols:
+
         def _prio(req_s: str) -> tuple[int, str]:
             c = normalize_symbol(req_s)
             try:
@@ -254,7 +255,9 @@ def quotes(symbols: str = Query(default=""), u: User = Depends(current_user)):  
                     return _unavailable(requested, display, group, "PROVIDER_NOT_CONFIGURED")
                 td_provider = get_provider("twelvedata", user_id=user_id)
                 try:
-                    q = td_provider.fetch_quote(requested if requested in ("BTC/USD", "XAU/USD") else symbol)  # type: ignore[attr-defined]
+                    q = td_provider.fetch_quote(
+                        requested if requested in ("BTC/USD", "XAU/USD") else symbol
+                    )  # type: ignore[attr-defined]
                     price = float(q["price"])
                     prev_close = q.get("prevClose")
                     change = q.get("change")
@@ -343,6 +346,7 @@ def quotes(symbols: str = Query(default=""), u: User = Depends(current_user)):  
                     cached_q = None
                     try:
                         from .data_providers.twelvedata import _quote_cache, _quote_lock
+
                         with _quote_lock:
                             c = _quote_cache.get(requested) or _quote_cache.get(symbol)
                             if c:
@@ -371,10 +375,19 @@ def quotes(symbols: str = Query(default=""), u: User = Depends(current_user)):  
                         }
                     # Fallback to secondary provider via fetch_bars
                     try:
-                        alt_p, alt_res = fetch_bars(None, symbol, start, end, "1D", user_id, allow_fallback=True)
+                        alt_p, alt_res = fetch_bars(
+                            None, symbol, start, end, "1D", user_id, allow_fallback=True
+                        )
                         source_id = str(alt_res.provenance.get("provider", alt_p.id))
                         return _quote_from_result(
-                            requested, display, group, alt_res.frame, source_id, "eod", "LAST_AVAILABLE", _transport(alt_res)
+                            requested,
+                            display,
+                            group,
+                            alt_res.frame,
+                            source_id,
+                            "eod",
+                            "LAST_AVAILABLE",
+                            _transport(alt_res),
                         )
                     except Exception:
                         return _unavailable(requested, display, group, pe.code or "RATE_LIMITED")
@@ -408,8 +421,14 @@ def quotes(symbols: str = Query(default=""), u: User = Depends(current_user)):  
                 except Exception:
                     pass
 
-            provider, result = fetch_bars(None, symbol, start, end, "1D", user_id, allow_fallback=True)
-            source = str(result.provenance.get("provider", provider.id)) if result.provenance else provider.id
+            provider, result = fetch_bars(
+                None, symbol, start, end, "1D", user_id, allow_fallback=True
+            )
+            source = (
+                str(result.provenance.get("provider", provider.id))
+                if result.provenance
+                else provider.id
+            )
             return _quote_from_result(
                 requested,
                 display,
@@ -482,12 +501,17 @@ def series(
     user_id = getattr(u, "id", None)
     try:
         # User-facing market charts: intelligent asset-class routing with automatic fallback
-        provider, result = fetch_bars(
-            None, sym, start, end, interval, user_id, allow_fallback=True
-        )
+        provider, result = fetch_bars(None, sym, start, end, interval, user_id, allow_fallback=True)
     except ProviderError as e:
         status = http_status_for_code(e.code)
-        if e.code in ("BAD_INPUT", "UNKNOWN_SYMBOL", "DATA_NOT_IN_STORE", "EMPTY_DATA", "NO_DATA", "UNSUPPORTED_INSTRUMENT"):
+        if e.code in (
+            "BAD_INPUT",
+            "UNKNOWN_SYMBOL",
+            "DATA_NOT_IN_STORE",
+            "EMPTY_DATA",
+            "NO_DATA",
+            "UNSUPPORTED_INSTRUMENT",
+        ):
             status = 422
         raise HTTPException(status, detail={"code": e.code, "message": str(e)}) from e
     frame = result.frame.tail(_MAX_BARS) if result.frame is not None else result.frame
@@ -722,7 +746,7 @@ def _public_payload(
     cache_age: int,
     stale_since: str | None = None,
 ) -> dict[str, Any]:
-    limited = candles[-_PUBLIC_MAX_BARS :] if _PUBLIC_MAX_BARS else candles
+    limited = candles[-_PUBLIC_MAX_BARS:] if _PUBLIC_MAX_BARS else candles
     payload: dict[str, Any] = {
         "symbol": symbol,
         "displayName": inst.display,
@@ -944,7 +968,9 @@ def public_series(
             except ValueError:
                 continue
             candle_ts.append(
-                parsed.replace(tzinfo=dt.UTC) if parsed.tzinfo is None else parsed.astimezone(dt.UTC)
+                parsed.replace(tzinfo=dt.UTC)
+                if parsed.tzinfo is None
+                else parsed.astimezone(dt.UTC)
             )
         fetched_at: dt.datetime | None = None
         if retrieved_at:
@@ -1052,13 +1078,15 @@ def search_market_symbols(q: str = Query(default="")):
     upper_q = query.upper()
     for inst in list_instruments():
         if upper_q in inst.symbol.upper() or upper_q in inst.display.upper():
-            results.append({
-                "symbol": inst.symbol,
-                "display": inst.display,
-                "assetClass": inst.asset_class,
-                "exchange": inst.metadata.get("exchange", ""),
-                "source": "registered",
-            })
+            results.append(
+                {
+                    "symbol": inst.symbol,
+                    "display": inst.display,
+                    "assetClass": inst.asset_class,
+                    "exchange": inst.metadata.get("exchange", ""),
+                    "source": "registered",
+                }
+            )
             seen.add(inst.symbol)
 
     # 2. Query Twelve Data symbol search if configured
@@ -1070,14 +1098,15 @@ def search_market_symbols(q: str = Query(default="")):
         for item in remote[:15]:
             sym = str(item.get("symbol", ""))
             if sym and sym not in seen:
-                results.append({
-                    "symbol": sym,
-                    "display": item.get("instrument_name", sym),
-                    "assetClass": item.get("instrument_type", "unknown").lower(),
-                    "exchange": item.get("exchange", ""),
-                    "source": "twelvedata",
-                })
+                results.append(
+                    {
+                        "symbol": sym,
+                        "display": item.get("instrument_name", sym),
+                        "assetClass": item.get("instrument_type", "unknown").lower(),
+                        "exchange": item.get("exchange", ""),
+                        "source": "twelvedata",
+                    }
+                )
                 seen.add(sym)
 
     return {"total": len(results), "items": results}
-

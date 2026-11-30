@@ -5,13 +5,14 @@ Reads backend/.env for keys; never prints them. Prints only masked
 diagnostics: status codes, response key names, timestamps, counts.
 Phase A runs by default (REST). Phase B (Twelve Data WS) with --ws.
 """
+
 import asyncio
 import json
 import os
 import pathlib
 import sys
-import urllib.request
 import urllib.error
+import urllib.request
 
 ENV_PATH = pathlib.Path(__file__).resolve().parent.parent / ".env"
 
@@ -46,7 +47,10 @@ def rest_json(url: str, label: str):
 
 def masked(obj):
     if isinstance(obj, dict):
-        return {k: ("<value>" if k in ("key", "api_key", "apikey") else masked(v)) for k, v in obj.items()}
+        return {
+            k: ("<value>" if k in ("key", "api_key", "apikey") else masked(v))
+            for k, v in obj.items()
+        }
     if isinstance(obj, list):
         return [masked(x) for x in obj[:5]]
     return obj
@@ -60,7 +64,9 @@ def rest_phase(env):
             f"https://api.twelvedata.com/price?symbol=AAPL&apikey={td}", "twelvedata price AAPL"
         )
         if isinstance(body, dict):
-            print(f"status={status} keys={sorted(body.keys())} price_present={'price' in body} datetime_field={'datetime' in body} delay_field={'delay' in body}")
+            print(
+                f"status={status} keys={sorted(body.keys())} price_present={'price' in body} datetime_field={'datetime' in body} delay_field={'delay' in body}"
+            )
         else:
             print(f"status={status} body={str(body)[:120]}")
     else:
@@ -74,14 +80,18 @@ def rest_phase(env):
         )
         if isinstance(body, dict):
             results = body.get("results")
-            print(f"status={status} ticker={body.get('ticker')} result_count={body.get('result_count')} results_len={len(results) if isinstance(results, list) else 'n/a'}")
+            print(
+                f"status={status} ticker={body.get('ticker')} result_count={body.get('result_count')} results_len={len(results) if isinstance(results, list) else 'n/a'}"
+            )
         else:
             print(f"status={status} body={str(body)[:160]}")
         status2, body2 = rest_json(
             f"https://api.polygon.io/v2/last/nbbo/AAPL?apiKey={pg}", "massive/polygon last AAPL"
         )
         if isinstance(body2, dict):
-            print(f"status={status2} keys={sorted(body2.keys())} results_keys={sorted(body2.get('results', {}).keys()) if isinstance(body2.get('results'), dict) else 'n/a'}")
+            print(
+                f"status={status2} keys={sorted(body2.keys())} results_keys={sorted(body2.get('results', {}).keys()) if isinstance(body2.get('results'), dict) else 'n/a'}"
+            )
         else:
             print(f"status={status2} body={str(body2)[:160]}")
     else:
@@ -94,7 +104,9 @@ def rest_phase(env):
         )
         if isinstance(body, dict):
             obs = body.get("observations") or []
-            print(f"status={status} observations={len(obs)} keys={sorted(obs[0].keys()) if obs else []} date={obs[0].get('date') if obs else 'n/a'}")
+            print(
+                f"status={status} observations={len(obs)} keys={sorted(obs[0].keys()) if obs else []} date={obs[0].get('date') if obs else 'n/a'}"
+            )
         else:
             print(f"status={status} body={str(body)[:160]}")
     else:
@@ -113,7 +125,9 @@ async def ws_phase(env):
     try:
         async with websockets.connect(url, open_timeout=10) as ws:
             # BTC/USD trades 24/7; AAPL may be closed (no tick expected outside session).
-            await ws.send(json.dumps({"action": "subscribe", "params": {"symbols": "BTC/USD,AAPL"}}))
+            await ws.send(
+                json.dumps({"action": "subscribe", "params": {"symbols": "BTC/USD,AAPL"}})
+            )
             import time
 
             ticks: list[dict] = []
@@ -124,20 +138,26 @@ async def ws_phase(env):
                 if msg.get("event") == "subscribe-status":
                     succ = msg.get("success") or []
                     fails = msg.get("fails") or []
-                    print(f"subscribe-status: success={len(succ)} {[s.get('symbol') for s in succ]} fails={len(fails)}")
+                    print(
+                        f"subscribe-status: success={len(succ)} {[s.get('symbol') for s in succ]} fails={len(fails)}"
+                    )
                     for f in fails:
                         print(f"  fail: {f}")
                 elif msg.get("event") == "price":
                     ticks.append(msg)
-                    print(f"TICK {msg.get('symbol')} ts={msg.get('timestamp')} type={msg.get('type')}")
+                    print(
+                        f"TICK {msg.get('symbol')} ts={msg.get('timestamp')} type={msg.get('type')}"
+                    )
             if ticks:
-                import datetime as dt
-
                 now = int(time.time())
                 latest = max(t["timestamp"] for t in ticks)
-                print(f"received {len(ticks)} genuine tick(s); latest provider ts age={now-latest}s")
+                print(
+                    f"received {len(ticks)} genuine tick(s); latest provider ts age={now - latest}s"
+                )
             else:
-                print("received 0 ticks in 60s (a closed equity market produces no tick; crypto should)")
+                print(
+                    "received 0 ticks in 60s (a closed equity market produces no tick; crypto should)"
+                )
     except Exception as e:  # noqa: BLE001
         print(f"WS probe failed: {type(e).__name__}: {str(e)[:200]}")
 

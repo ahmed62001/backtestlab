@@ -16,8 +16,8 @@ from typing import Any
 
 from .base import DataProvider
 from .cooldown import cooldown_status
-from .registry import _ALL, enabled_ids, get_provider
-from .routing import get_asset_routing_candidates, resolve_primary_provider
+from .registry import _ALL, enabled_ids
+from .routing import get_asset_routing_candidates
 
 logger = logging.getLogger("backtestlab.data_providers.diagnostics")
 
@@ -37,7 +37,6 @@ _DIAGNOSTICS_TTL_S = 60.0
 
 
 def _auth_status_for(p: DataProvider) -> str:
-    caps = p.capabilities
     if not p.requires_key:
         return "keyless_public"
     from ..instruments import _provider_configured
@@ -82,11 +81,14 @@ def generate_diagnostics_report(run_probes: bool = False) -> dict[str, Any]:
     now_mono = time.monotonic()
 
     with _diagnostics_lock:
-        if not run_probes and _diagnostics_cache is not None:
-            if now_mono - _diagnostics_cache[0] < _DIAGNOSTICS_TTL_S:
-                return _diagnostics_cache[1]
+        if (
+            not run_probes
+            and _diagnostics_cache is not None
+            and now_mono - _diagnostics_cache[0] < _DIAGNOSTICS_TTL_S
+        ):
+            return _diagnostics_cache[1]
 
-    from ..instruments import _ALL_INSTRUMENTS, list_instruments
+    from ..instruments import _ALL_INSTRUMENTS
 
     enabled = set(enabled_ids())
     providers_report: list[dict[str, Any]] = []
@@ -103,7 +105,7 @@ def generate_diagnostics_report(run_probes: bool = False) -> dict[str, Any]:
                 health_status = "cooling_down"
             elif is_avail:
                 health_status = "healthy"
-            elif inst.requires_key and not _auth_status_for(inst) == "authenticated":
+            elif inst.requires_key and _auth_status_for(inst) != "authenticated":
                 health_status = "unconfigured_key"
             else:
                 health_status = "degraded"
@@ -131,7 +133,9 @@ def generate_diagnostics_report(run_probes: bool = False) -> dict[str, Any]:
                     "providerId": pid,
                     "providerName": inst.name_en,
                     "providerNameAr": inst.name_ar,
-                    "category": caps.category.value if hasattr(caps.category, "value") else str(caps.category),
+                    "category": caps.category.value
+                    if hasattr(caps.category, "value")
+                    else str(caps.category),
                     "supportedAssetClasses": list(caps.asset_classes),
                     "verifiedSymbols": verified_symbols[:8],
                     "supportedTimeframes": list(inst.intervals),
@@ -219,7 +223,18 @@ def generate_diagnostics_report(run_probes: bool = False) -> dict[str, Any]:
             "primaryProvider": "yfinance",
             "fallbackProvider": "twelvedata (US indices)",
             "verificationStatus": "VERIFIED_OPERATIONAL",
-            "verifiedSymbols": ["^GSPC", "^IXIC", "^DJI", "^NDX", "^RUT", "^FTSE", "^GDAXI", "^N225", "^HSI", "^TASI"],
+            "verifiedSymbols": [
+                "^GSPC",
+                "^IXIC",
+                "^DJI",
+                "^NDX",
+                "^RUT",
+                "^FTSE",
+                "^GDAXI",
+                "^N225",
+                "^HSI",
+                "^TASI",
+            ],
             "notes": "All global indices verified live; ^TASI mapped to canonical ^TASI.SR on Yahoo.",
         },
         {
@@ -246,7 +261,15 @@ def generate_diagnostics_report(run_probes: bool = False) -> dict[str, Any]:
             "primaryProvider": "fred / yfinance",
             "fallbackProvider": "local_store",
             "verificationStatus": "VERIFIED_OPERATIONAL",
-            "verifiedSymbols": ["^TNX", "^TYX", "TLT", "BND", "FRED:DGS10", "FRED:FEDFUNDS", "FRED:T10Y2Y"],
+            "verifiedSymbols": [
+                "^TNX",
+                "^TYX",
+                "TLT",
+                "BND",
+                "FRED:DGS10",
+                "FRED:FEDFUNDS",
+                "FRED:T10Y2Y",
+            ],
             "notes": "FRED verified live for economic rates; yfinance verified live for Treasury yields and Bond ETFs.",
         },
         {

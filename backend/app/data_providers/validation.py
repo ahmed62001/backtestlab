@@ -18,7 +18,6 @@ Enforces strict financial data sanity checks:
 from __future__ import annotations
 
 import datetime as dt
-import math
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -151,7 +150,9 @@ def validate_ohlcv_data(
             break
     if invalid_envelope:
         report.is_valid = False
-        report.anomalies.append("ENVELOPE_VIOLATION: candles violate High >= max(Open,Close) or Low <= min(Open,Close)")
+        report.anomalies.append(
+            "ENVELOPE_VIOLATION: candles violate High >= max(Open,Close) or Low <= min(Open,Close)"
+        )
         report.checked_rules["valid_envelope"] = False
     else:
         report.checked_rules["valid_envelope"] = True

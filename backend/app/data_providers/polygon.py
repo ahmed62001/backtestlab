@@ -54,9 +54,29 @@ _INTERVAL_MAP = {
 
 _FIAT_AND_METALS = frozenset(
     {
-        "USD", "EUR", "GBP", "JPY", "CHF", "AUD", "CAD", "NZD", "CNH", "EGP",
-        "SEK", "NOK", "SAR", "AED", "MXN", "ZAR", "TRY", "SGD", "HKD",
-        "XAU", "XAG", "XPT", "XPD",
+        "USD",
+        "EUR",
+        "GBP",
+        "JPY",
+        "CHF",
+        "AUD",
+        "CAD",
+        "NZD",
+        "CNH",
+        "EGP",
+        "SEK",
+        "NOK",
+        "SAR",
+        "AED",
+        "MXN",
+        "ZAR",
+        "TRY",
+        "SGD",
+        "HKD",
+        "XAU",
+        "XAG",
+        "XPT",
+        "XPD",
     }
 )
 
@@ -137,7 +157,9 @@ class PolygonProvider(DataProvider):
         }
 
         end_eff = end or dt.date.today().isoformat()
-        start_eff = start or (dt.date.fromisoformat(end_eff[:10]) - dt.timedelta(days=365)).isoformat()
+        start_eff = (
+            start or (dt.date.fromisoformat(end_eff[:10]) - dt.timedelta(days=365)).isoformat()
+        )
         url: str | None = (
             f"{_BASE_URL}/v2/aggs/ticker/{poly_symbol}/range/{multiplier}/{timespan}/{start_eff}/{end_eff}"
         )
@@ -183,7 +205,11 @@ class PolygonProvider(DataProvider):
 
             results.extend(data.get("results", []) or [])
             next_url = data.get("next_url")
-            url = str(next_url) if isinstance(next_url, str) and next_url.startswith("https://") else None
+            url = (
+                str(next_url)
+                if isinstance(next_url, str) and next_url.startswith("https://")
+                else None
+            )
 
         if not results:
             raise ProviderError(self.id, ERR_UNKNOWN_SYMBOL, f"no data for {symbol!r} from Massive")

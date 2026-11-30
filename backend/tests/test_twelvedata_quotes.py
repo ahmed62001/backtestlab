@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import datetime as dt
-import os
 import pathlib
 import sys
+
 import pytest
 import respx
 from httpx import Response
@@ -15,7 +15,6 @@ if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
 from app.data_providers.base import (
-    ERR_INVALID_KEY,
     ERR_NOT_CONFIGURED,
     ERR_RATE_LIMITED,
     ProviderError,
@@ -59,6 +58,7 @@ def client():
 # 1. Symbol Mapping and Interval Mapping
 # ---------------------------------------------------------------------------
 
+
 def test_twelvedata_symbol_mapping():
     provider = TwelveDataProvider()
     assert provider._twelvedata_symbol("AAPL") == "AAPL"
@@ -92,6 +92,7 @@ def test_twelvedata_invalid_interval(monkeypatch):
 # 2. OHLCV Raw: Deduplication, Ordering, Envelope Validation
 # ---------------------------------------------------------------------------
 
+
 @respx.mock
 def test_twelvedata_fetch_ohlcv_raw_success(monkeypatch):
     monkeypatch.setenv("TWELVEDATA_API_KEY", "test-key")
@@ -107,7 +108,7 @@ def test_twelvedata_fetch_ohlcv_raw_success(monkeypatch):
                         "datetime": "2026-11-02 00:00:00",
                         "open": "105.0",
                         "high": "104.0",  # High lower than open -> should be corrected by envelope validation
-                        "low": "106.0",   # Low higher than open -> should be corrected by envelope validation
+                        "low": "106.0",  # Low higher than open -> should be corrected by envelope validation
                         "close": "105.5",
                         "volume": "1000",
                     },
@@ -138,8 +139,12 @@ def test_twelvedata_fetch_ohlcv_raw_success(monkeypatch):
     # Duplicate removed keeping last
     assert df.loc["2026-11-02"]["close"] == 107.0
     # Envelope validation ensures high >= max(o, c) and low <= min(o, c)
-    assert df.loc["2026-11-01"]["high"] >= max(df.loc["2026-11-01"]["open"], df.loc["2026-11-01"]["close"])
-    assert df.loc["2026-11-01"]["low"] <= min(df.loc["2026-11-01"]["open"], df.loc["2026-11-01"]["close"])
+    assert df.loc["2026-11-01"]["high"] >= max(
+        df.loc["2026-11-01"]["open"], df.loc["2026-11-01"]["close"]
+    )
+    assert df.loc["2026-11-01"]["low"] <= min(
+        df.loc["2026-11-01"]["open"], df.loc["2026-11-01"]["close"]
+    )
 
 
 @respx.mock
@@ -166,6 +171,7 @@ def test_twelvedata_fetch_ohlcv_raw_rate_limit(monkeypatch):
 # ---------------------------------------------------------------------------
 # 3. Quotes & Caching & Batching
 # ---------------------------------------------------------------------------
+
 
 @respx.mock
 def test_twelvedata_fetch_quote_caching(monkeypatch):
@@ -239,6 +245,7 @@ def test_twelvedata_fetch_quotes_batch_chunking(monkeypatch):
 # ---------------------------------------------------------------------------
 # 4. Market API WebSocket Tick Overlay and Disallowed yfinance Fallback
 # ---------------------------------------------------------------------------
+
 
 def test_quotes_api_overlays_live_tick(client, monkeypatch):
     c, h = client

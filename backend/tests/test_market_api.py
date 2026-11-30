@@ -237,6 +237,7 @@ def test_quotes_classification_and_provider_preference(client, monkeypatch):
         }
 
     from app.data_providers.twelvedata import TwelveDataProvider
+
     monkeypatch.setattr(TwelveDataProvider, "fetch_quote", _mock_quote)
 
     r = c.get("/api/v1/market/quotes?symbols=AAPL", headers=h)
@@ -248,8 +249,9 @@ def test_quotes_classification_and_provider_preference(client, monkeypatch):
     assert item["transport"] == "REST_POLLING"
 
     # When WebSocket live tick arrives, overlay live tick
-    from app.streaming import Tick, get_manager
     import datetime as dt
+
+    from app.streaming import Tick, get_manager
 
     manager = get_manager()
     tick = Tick(
@@ -390,7 +392,13 @@ def test_series_accepts_lowercase_1h_and_4h(client, monkeypatch):
         return _FakeProv(), _result()
 
     monkeypatch.setattr(market, "fetch_bars", _capture)
-    for raw_iv, expected_iv in (("1m", "1m"), ("5m", "5m"), ("15m", "15m"), ("1h", "1H"), ("4h", "4H")):
+    for raw_iv, expected_iv in (
+        ("1m", "1m"),
+        ("5m", "5m"),
+        ("15m", "15m"),
+        ("1h", "1H"),
+        ("4h", "4H"),
+    ):
         r = c.get(f"/api/v1/market/series?symbol=EURUSD&interval={raw_iv}&days=5", headers=h)
         assert r.status_code == 200, (raw_iv, r.text)
         assert r.json()["interval"] == expected_iv
@@ -412,6 +420,7 @@ def test_polygon_spot_metal_symbol_mapping():
 
 def test_yfinance_supports_all_intraday_and_clamps_lookback():
     import datetime as dt
+
     from app.data_providers.yfinance_provider import YFinanceProvider
 
     yf_p = YFinanceProvider()

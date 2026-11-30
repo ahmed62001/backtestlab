@@ -86,4 +86,4 @@ def test_cache_miss_fetched_at_is_now():
     result = p.fetch_ohlcv_cached(symbol, start, end, "1D")
     fetched = dt.datetime.fromisoformat(result.provenance["fetched_at"])
     assert abs((dt.datetime.now(dt.UTC) - fetched).total_seconds()) < 5
-    pytest.approx(result.provenance["cache_age_s"], abs=1) == 0
+    assert result.provenance["cache_age_s"] == pytest.approx(0, abs=1)

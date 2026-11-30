@@ -49,9 +49,7 @@ def test_new_york_winter_time_is_converted_to_utc():
 
 def test_daily_bars_are_left_as_date_only():
     src = frame("2026-11-16")
-    out = localize_intraday_index(
-        src, asset_class="equity", exchange="NASDAQ", interval="1D"
-    )
+    out = localize_intraday_index(src, asset_class="equity", exchange="NASDAQ", interval="1D")
     assert out.index.equals(src.index)
     assert out.index.tz is None
 
@@ -59,9 +57,7 @@ def test_daily_bars_are_left_as_date_only():
 def test_already_aware_frames_are_untouched():
     idx = pd.DatetimeIndex(pd.to_datetime(["2026-09-18 13:30:00+00:00"]))
     src = pd.DataFrame({"close": [1.0]}, index=idx)
-    out = localize_intraday_index(
-        src, asset_class="equity", exchange="NASDAQ", interval="1H"
-    )
+    out = localize_intraday_index(src, asset_class="equity", exchange="NASDAQ", interval="1H")
     assert out.index.equals(src.index)
 
 
@@ -82,8 +78,6 @@ def test_futures_use_new_york_time():
 def test_ambiguous_dst_hour_is_dropped_not_guessed():
     # 2026-11-01 01:30 occurs twice in New York; guessing would fabricate a bar.
     src = frame("2026-11-01 01:30", "2026-11-01 03:30")
-    out = localize_intraday_index(
-        src, asset_class="equity", exchange="NASDAQ", interval="1H"
-    )
+    out = localize_intraday_index(src, asset_class="equity", exchange="NASDAQ", interval="1H")
     assert len(out) == 1
     assert str(out.index[0]) == "2026-11-01 08:30:00+00:00"  # 03:30 EST

@@ -9,7 +9,6 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
 def test_contract_shapes():
     import os
-
     import uuid
 
     os.environ["DATABASE_URL"] = "sqlite:////tmp/bt_contract.db"

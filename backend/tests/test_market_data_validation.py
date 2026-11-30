@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-import pytest
 import pandas as pd
-import numpy as np
-
-from app.data_providers.validation import validate_ohlcv_data, ValidationReport
+from app.data_providers.validation import validate_ohlcv_data
 
 
 def _make_valid_df(periods=20, freq="D") -> pd.DataFrame:

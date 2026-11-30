@@ -6,7 +6,7 @@ cheap way to detect an accidental local edit or a truncated copy is a manifest.
 Run after changing anything under ``backend/vendor`` and regenerate the file:
 
     cd backend/vendor/Vibe-Trading
-    find . -type f ! -name SHA256SUMS -printf '%P\\0' | sort -z | xargs -0 sha256sum > SHA256SUMS
+    find . -type f ! -name SHA256SUMS ! -path '*/__pycache__/*' ! -name '*.pyc' -printf '%P\0' | sort -z | xargs -0 sha256sum > SHA256SUMS
 """
 
 from __future__ import annotations
@@ -45,7 +45,10 @@ def main() -> int:
     actual = {
         str(path.relative_to(VENDOR_DIR))
         for path in VENDOR_DIR.rglob("*")
-        if path.is_file() and path != MANIFEST
+        if path.is_file()
+        and path != MANIFEST
+        and "__pycache__" not in path.parts
+        and path.suffix not in {".pyc", ".pyo"}
     }
     missing = sorted(set(expected) - actual)
     unexpected = sorted(actual - set(expected))

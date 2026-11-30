@@ -226,7 +226,11 @@ _FX = (
         providers=("twelvedata", "polygon"),
         timeframes=_ALL_TF,
         backtest_eligible=False,  # no credential-free genuine OHLCV source
-        metadata={"market": "FX spot", "note": "reference-only via Frankfurter", "stream_symbol": "EUR/USD"},
+        metadata={
+            "market": "FX spot",
+            "note": "reference-only via Frankfurter",
+            "stream_symbol": "EUR/USD",
+        },
     ),
     Instrument(
         symbol="GBPUSD",
@@ -237,7 +241,11 @@ _FX = (
         providers=("twelvedata", "polygon"),
         timeframes=_ALL_TF,
         backtest_eligible=False,
-        metadata={"market": "FX spot", "note": "reference-only via Frankfurter", "stream_symbol": "GBP/USD"},
+        metadata={
+            "market": "FX spot",
+            "note": "reference-only via Frankfurter",
+            "stream_symbol": "GBP/USD",
+        },
     ),
     Instrument(
         symbol="USDJPY",
@@ -248,7 +256,11 @@ _FX = (
         providers=("twelvedata", "polygon"),
         timeframes=_ALL_TF,
         backtest_eligible=False,
-        metadata={"market": "FX spot", "note": "reference-only via Frankfurter", "stream_symbol": "USD/JPY"},
+        metadata={
+            "market": "FX spot",
+            "note": "reference-only via Frankfurter",
+            "stream_symbol": "USD/JPY",
+        },
     ),
 )
 
@@ -367,7 +379,9 @@ _EQ_PROVIDERS = ("yfinance", "stooq", "alphavantage", "polygon", "twelvedata")
 _CR_PROVIDERS = ("twelvedata", "binance_public", "ccxt", "polygon", "yfinance")
 
 
-def _eq(symbol: str, display: str, exchange: str = "NASDAQ", sector: str = "Technology") -> Instrument:
+def _eq(
+    symbol: str, display: str, exchange: str = "NASDAQ", sector: str = "Technology"
+) -> Instrument:
     return Instrument(
         symbol=symbol,
         display=display,
@@ -604,7 +618,11 @@ def _crypto_usd(symbol: str, display: str) -> Instrument:
         providers=_CR_PROVIDERS,
         timeframes=_CRYPT_TF,
         backtest_eligible=True,
-        metadata={"exchange": "Binance spot", "market_type": "spot", "stream_symbol": f"{symbol.split('-')[0]}/USD"},
+        metadata={
+            "exchange": "Binance spot",
+            "market_type": "spot",
+            "stream_symbol": f"{symbol.split('-')[0]}/USD",
+        },
     )
 
 
@@ -813,7 +831,9 @@ def is_backtest_eligible(symbol: str) -> bool:
     # FX and spot metals have no credential-free genuine OHLCV source: they
     # become tradable only when a configured real provider (Twelve Data / Polygon)
     # is enabled and credentialed in the current deployment.
-    if inst.asset_class == "fx" or (inst.asset_class == "commodity" and inst.metadata.get("market_type") == "spot"):
+    if inst.asset_class == "fx" or (
+        inst.asset_class == "commodity" and inst.metadata.get("market_type") == "spot"
+    ):
         return bool(configured_providers(inst.symbol, "1D"))
     return inst.backtest_eligible
 

@@ -66,7 +66,7 @@ _quote_rate_limited_until: float = 0.0
 _quote_lock = threading.Lock()
 _QUOTE_CACHE_TTL_S = float(os.environ.get("TWELVEDATA_QUOTE_CACHE_TTL_S", "30.0"))
 _ENTITLEMENT_NEG_TTL_S = 600.0  # 10 min negative cache for plan-restricted symbols
-_RATE_LIMIT_BACKOFF_S = 45.0    # Pause further quote HTTP calls after a 429
+_RATE_LIMIT_BACKOFF_S = 45.0  # Pause further quote HTTP calls after a 429
 
 # In-memory reference caches for cryptocurrencies (free endpoints, 1-hour TTL)
 _crypto_pairs_cache: tuple[float, list[dict[str, Any]]] | None = None
@@ -117,7 +117,10 @@ class TwelveDataProvider(DataProvider):
         global _crypto_pairs_cache
         now = time.monotonic()
         with _crypto_pairs_lock:
-            if _crypto_pairs_cache is not None and (now - _crypto_pairs_cache[0]) < _REFERENCE_CACHE_TTL_S:
+            if (
+                _crypto_pairs_cache is not None
+                and (now - _crypto_pairs_cache[0]) < _REFERENCE_CACHE_TTL_S
+            ):
                 all_pairs = _crypto_pairs_cache[1]
             else:
                 client = get_httpx_client(self.id, timeout=15.0)
@@ -134,13 +137,25 @@ class TwelveDataProvider(DataProvider):
         results = all_pairs
         if currency_base:
             cb = currency_base.upper().strip()
-            results = [p for p in results if p.get("currency_base", "").upper() == cb or p.get("symbol", "").upper().startswith(f"{cb}/")]
+            results = [
+                p
+                for p in results
+                if p.get("currency_base", "").upper() == cb
+                or p.get("symbol", "").upper().startswith(f"{cb}/")
+            ]
         if currency_quote:
             cq = currency_quote.upper().strip()
-            results = [p for p in results if p.get("currency_quote", "").upper() == cq or p.get("symbol", "").upper().endswith(f"/{cq}")]
+            results = [
+                p
+                for p in results
+                if p.get("currency_quote", "").upper() == cq
+                or p.get("symbol", "").upper().endswith(f"/{cq}")
+            ]
         if exchange:
             ex = exchange.strip().lower()
-            results = [p for p in results if any(e.lower() == ex for e in p.get("available_exchanges", []))]
+            results = [
+                p for p in results if any(e.lower() == ex for e in p.get("available_exchanges", []))
+            ]
         return results
 
     def get_cryptocurrency_exchanges(self) -> list[str]:
@@ -148,7 +163,10 @@ class TwelveDataProvider(DataProvider):
         global _crypto_exchanges_cache
         now = time.monotonic()
         with _crypto_exchanges_lock:
-            if _crypto_exchanges_cache is not None and (now - _crypto_exchanges_cache[0]) < _REFERENCE_CACHE_TTL_S:
+            if (
+                _crypto_exchanges_cache is not None
+                and (now - _crypto_exchanges_cache[0]) < _REFERENCE_CACHE_TTL_S
+            ):
                 return list(_crypto_exchanges_cache[1])
             client = get_httpx_client(self.id, timeout=15.0)
             try:
@@ -174,7 +192,7 @@ class TwelveDataProvider(DataProvider):
             # E.g. BTCUSD -> BTC/USD
             for q in ("USDT", "USD", "EUR", "BTC", "ETH"):
                 if clean_sym.endswith(q):
-                    clean_sym = f"{clean_sym[:-len(q)]}/{q}"
+                    clean_sym = f"{clean_sym[: -len(q)]}/{q}"
                     break
         pairs = self.get_cryptocurrencies()
         for p in pairs:
@@ -203,7 +221,7 @@ class TwelveDataProvider(DataProvider):
 
     def _twelvedata_symbol_and_exchange(self, symbol: str) -> tuple[str, str | None]:
         """Return (symbol, exchange) normalized for Twelve Data API.
-        
+
         Handles:
           - explicit exchange prefix/suffix: "BINANCE:BTC-USD", "BTC/USD:Binance"
           - instrument metadata exchange: "Binance spot" -> "Binance"
@@ -235,11 +253,15 @@ class TwelveDataProvider(DataProvider):
             if not exchange and inst.metadata.get("exchange"):
                 ex_raw = str(inst.metadata["exchange"])
                 # Strip suffixes like ' spot' or ' CBOE'
-                if " " in ex_raw:
-                    ex_clean = ex_raw.split()[0]
-                else:
-                    ex_clean = ex_raw
-                if ex_clean.lower() in ("binance", "coinbase", "kraken", "bitfinex", "huobi", "okx"):
+                ex_clean = ex_raw.split()[0] if " " in ex_raw else ex_raw
+                if ex_clean.lower() in (
+                    "binance",
+                    "coinbase",
+                    "kraken",
+                    "bitfinex",
+                    "huobi",
+                    "okx",
+                ):
                     exchange = ex_clean
 
         if stream_sym:
@@ -332,7 +354,13 @@ class TwelveDataProvider(DataProvider):
                 low = msg.lower()
                 if code_num == 401 or "apikey" in low or "api key" in low:
                     raise ProviderError(self.id, ERR_INVALID_KEY, msg)
-                if code_num == 403 or "plan" in low or "upgrade" in low or "entitle" in low or "not available" in low:
+                if (
+                    code_num == 403
+                    or "plan" in low
+                    or "upgrade" in low
+                    or "entitle" in low
+                    or "not available" in low
+                ):
                     raise ProviderError(self.id, ERR_NOT_ENTITLED, msg)
                 if code_num == 429 or "rate limit" in low or "quota" in low or "credits" in low:
                     raise ProviderError(self.id, ERR_RATE_LIMITED, msg, retry_after=60)
@@ -352,7 +380,9 @@ class TwelveDataProvider(DataProvider):
                     self.id, ERR_NOT_ENTITLED, f"TwelveData entitlement required for {symbol!r}"
                 ) from e
             if e.response.status_code == 429:
-                raise ProviderError(self.id, ERR_RATE_LIMITED, "TwelveData API rate limit exceeded", retry_after=60) from e
+                raise ProviderError(
+                    self.id, ERR_RATE_LIMITED, "TwelveData API rate limit exceeded", retry_after=60
+                ) from e
             raise classify_error(self.id, e) from e
         except httpx.RequestError as e:
             raise classify_error(self.id, e) from e
@@ -371,7 +401,12 @@ class TwelveDataProvider(DataProvider):
                 lo = float(row["low"])
                 cl = float(row["close"])
                 vol = float(row.get("volume", 0) or 0)
-                if not (math.isfinite(op) and math.isfinite(hi) and math.isfinite(lo) and math.isfinite(cl)):
+                if not (
+                    math.isfinite(op)
+                    and math.isfinite(hi)
+                    and math.isfinite(lo)
+                    and math.isfinite(cl)
+                ):
                     continue
                 if op <= 0 or hi <= 0 or lo <= 0 or cl <= 0:
                     continue
@@ -440,6 +475,7 @@ class TwelveDataProvider(DataProvider):
             return {}
 
         import datetime as dt
+
         from ..instruments import get_instrument, normalize_symbol
         from ..market_sessions import session_for
 
@@ -542,14 +578,19 @@ class TwelveDataProvider(DataProvider):
                     break
                 if code == 401:
                     raise ProviderError(self.id, ERR_INVALID_KEY, msg)
-                if code == 403 or "plan" in low or "upgrade" in low or "entitle" in low or "not available" in low:
-                    if len(chunk) == 1:
-                        orig = chunk[0]
-                        canon = normalize_symbol(orig)
-                        exp = time.monotonic() + _ENTITLEMENT_NEG_TTL_S
-                        with _quote_lock:
-                            _quote_errors[orig] = (exp, ERR_NOT_ENTITLED, msg)
-                            _quote_errors[canon] = (exp, ERR_NOT_ENTITLED, msg)
+                if len(chunk) == 1 and (
+                    code == 403
+                    or "plan" in low
+                    or "upgrade" in low
+                    or "entitle" in low
+                    or "not available" in low
+                ):
+                    orig = chunk[0]
+                    canon = normalize_symbol(orig)
+                    exp = time.monotonic() + _ENTITLEMENT_NEG_TTL_S
+                    with _quote_lock:
+                        _quote_errors[orig] = (exp, ERR_NOT_ENTITLED, msg)
+                        _quote_errors[canon] = (exp, ERR_NOT_ENTITLED, msg)
                 continue
 
             # Response is either a single quote dict {"symbol": "AAPL", ...} or
@@ -582,7 +623,13 @@ class TwelveDataProvider(DataProvider):
                         low = msg.lower()
                         if code == 429 or "rate limit" in low or "credits" in low:
                             _quote_rate_limited_until = time.monotonic() + _RATE_LIMIT_BACKOFF_S
-                        elif code == 403 or "plan" in low or "upgrade" in low or "entitle" in low or "not available" in low:
+                        elif (
+                            code == 403
+                            or "plan" in low
+                            or "upgrade" in low
+                            or "entitle" in low
+                            or "not available" in low
+                        ):
                             exp = time.monotonic() + _ENTITLEMENT_NEG_TTL_S
                             _quote_errors[orig_sym] = (exp, ERR_NOT_ENTITLED, msg)
                             _quote_errors[canon_sym] = (exp, ERR_NOT_ENTITLED, msg)
@@ -597,11 +644,15 @@ class TwelveDataProvider(DataProvider):
                         if not math.isfinite(price) or price <= 0.0:
                             continue
                         prev_close_val = raw_item.get("previous_close")
-                        prev_close = float(prev_close_val) if prev_close_val not in (None, "") else None
+                        prev_close = (
+                            float(prev_close_val) if prev_close_val not in (None, "") else None
+                        )
                         change_val = raw_item.get("change")
                         change = float(change_val) if change_val not in (None, "") else None
                         change_pct_val = raw_item.get("percent_change")
-                        change_pct = float(change_pct_val) if change_pct_val not in (None, "") else None
+                        change_pct = (
+                            float(change_pct_val) if change_pct_val not in (None, "") else None
+                        )
                         high_val = raw_item.get("high")
                         day_high = float(high_val) if high_val not in (None, "") else None
                         low_val = raw_item.get("low")
@@ -612,11 +663,29 @@ class TwelveDataProvider(DataProvider):
                         is_open = bool(raw_open) if raw_open is not None else False
                         if not is_open:
                             inst = get_instrument(canon_sym)
-                            if inst is not None and inst.asset_class in ("crypto", "fx", "commodity"):
-                                is_open = session_for(inst.asset_class, inst.symbol).is_open(now_utc)
+                            if inst is not None and inst.asset_class in (
+                                "crypto",
+                                "fx",
+                                "commodity",
+                            ):
+                                is_open = session_for(inst.asset_class, inst.symbol).is_open(
+                                    now_utc
+                                )
                             else:
                                 upper_sym = orig_sym.upper()
-                                if any(upper_sym.endswith(suffix) for suffix in ("-USD", "-USDT", "/USD", "/USDT", "-BTC", "-ETH", "/BTC", "/ETH")):
+                                if any(
+                                    upper_sym.endswith(suffix)
+                                    for suffix in (
+                                        "-USD",
+                                        "-USDT",
+                                        "/USD",
+                                        "/USDT",
+                                        "-BTC",
+                                        "-ETH",
+                                        "/BTC",
+                                        "/ETH",
+                                    )
+                                ):
                                     is_open = True
                         datetime_str = str(raw_item.get("datetime") or "")
                         exchange_str = str(raw_item.get("exchange") or "")

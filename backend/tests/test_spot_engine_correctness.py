@@ -28,7 +28,9 @@ def _make_bars(
     idx = pd.date_range(start=start, periods=len(closes), freq=freq, tz="UTC")
     o = opens if opens is not None else closes
     h = highs if highs is not None else [max(a, b) * 1.01 for a, b in zip(o, closes, strict=True)]
-    low_vals = lows if lows is not None else [min(a, b) * 0.99 for a, b in zip(o, closes, strict=True)]
+    low_vals = (
+        lows if lows is not None else [min(a, b) * 0.99 for a, b in zip(o, closes, strict=True)]
+    )
     return pd.DataFrame(
         {"open": o, "high": h, "low": low_vals, "close": closes, "volume": [1000.0] * len(closes)},
         index=idx,
@@ -48,7 +50,7 @@ def test_hand_calculated_buy_hold_with_explicit_costs():
         "interval": "1D",
         "initialCapital": 10000.0,
         "commissionPct": 0.1,  # 0.1% one-way
-        "slippagePct": 0.1,    # 0.1% one-way
+        "slippagePct": 0.1,  # 0.1% one-way
         "spreadPct": 0.0,
     }
     raw, eng = VibeTradingEngine().run(cfg, bars)
@@ -108,7 +110,12 @@ def test_market_profiles_and_bars_per_year():
 def test_intraday_1h_preserves_last_day_and_iso_timestamps():
     """1H bars on the same day must not be dropped by FrameLoader and must keep HH:MM:SSZ."""
     bars = _make_bars([100.0 + i * 0.5 for i in range(24)], start="2024-06-01 00:00", freq="1h")
-    cfg = {"templateId": "buy-hold", "asset": "BTC-USD", "interval": "1H", "initialCapital": 10000.0}
+    cfg = {
+        "templateId": "buy-hold",
+        "asset": "BTC-USD",
+        "interval": "1H",
+        "initialCapital": 10000.0,
+    }
     res = run_and_normalize(cfg, bars, {"provider": "test"})
     assert res["interval"] == "1H"
     assert len(res["equity"]) == 24
@@ -172,7 +179,9 @@ def test_take_profit_triggers_when_high_reaches_target():
 
 
 def test_position_sizing_fixed_amount_and_risk_based():
-    bars = _make_bars([100.0] * 11 + [110.0], opens=[100.0] * 12, highs=[110.0] * 12, lows=[100.0] * 12)
+    bars = _make_bars(
+        [100.0] * 11 + [110.0], opens=[100.0] * 12, highs=[110.0] * 12, lows=[100.0] * 12
+    )
     cfg_fixed = {
         "templateId": "buy-hold",
         "asset": "AAPL",

@@ -1,4 +1,3 @@
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -97,4 +96,3 @@ def test_prod_boot_validation(monkeypatch):
     with pytest.raises(RuntimeError) as ei2:
         validate_prod_boot()
     assert "LOCAL_JWT_SECRET" in str(ei2.value)
-

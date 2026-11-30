@@ -153,8 +153,7 @@ def normalize(
         )
     one_way_slip_rate = (cost_cfg.slippage_pct + cost_cfg.spread_pct / 2.0) / 100.0
     realized_slippage = sum(
-        abs(float(getattr(f, "notional", 0.0) or 0.0)) * one_way_slip_rate
-        for f in fills
+        abs(float(getattr(f, "notional", 0.0) or 0.0)) * one_way_slip_rate for f in fills
     )
     ntr_raw = int(raw.get("trade_count", len(tlist)))
     if fills:

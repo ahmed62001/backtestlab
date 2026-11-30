@@ -117,9 +117,7 @@ class RequestContextMiddleware:
                 incoming = value.decode("latin-1", "replace")
                 break
         rid = (
-            incoming
-            if re.fullmatch(r"[A-Za-z0-9._-]{1,128}", incoming or "")
-            else new_request_id()
+            incoming if re.fullmatch(r"[A-Za-z0-9._-]{1,128}", incoming or "") else new_request_id()
         )
         token = request_id_var.set(rid)
         started = time.perf_counter()
@@ -210,9 +208,7 @@ class RequestContextMiddleware:
             labels = {"method": method, "path": path}
             try:
                 metric_inc("backtestlab_http_requests_total", status=str(status), **labels)
-                metric_inc(
-                    "backtestlab_http_request_duration_ms_sum", elapsed_ms, **labels
-                )
+                metric_inc("backtestlab_http_request_duration_ms_sum", elapsed_ms, **labels)
                 metric_inc("backtestlab_http_request_duration_ms_count", **labels)
             except Exception:  # noqa: BLE001  # nosec B110 - metrics must never break a request
                 pass

@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import pytest
-from fastapi.testclient import TestClient
-
-from app.main import create_app
 from app.data_providers.diagnostics import generate_diagnostics_report
+from app.main import create_app
+from fastapi.testclient import TestClient
 
 
 def test_diagnostics_report_generation():
@@ -28,7 +26,7 @@ def test_diagnostics_report_generation():
     # Verify coverage matrix entries
     matrix = report["assetCoverageMatrix"]
     assert len(matrix) >= 10
-    
+
     classes = [entry["assetClass"] for entry in matrix]
     assert any("crypto" in c.lower() for c in classes)
     assert any("precious metals" in c.lower() for c in classes)
@@ -53,12 +51,16 @@ def test_diagnostics_api_endpoint_contract():
     data = resp.json()
     assert "assetCoverageMatrix" in data
     assert "providers" in data
-    
-    crypto_entry = next((e for e in data["assetCoverageMatrix"] if "crypto" in e["assetClass"].lower()), None)
+
+    crypto_entry = next(
+        (e for e in data["assetCoverageMatrix"] if "crypto" in e["assetClass"].lower()), None
+    )
     assert crypto_entry is not None
     assert crypto_entry["primaryProvider"] == "twelvedata"
     assert "binance_public" in crypto_entry["fallbackProvider"]
 
-    energy_entry = next((e for e in data["assetCoverageMatrix"] if "energy" in e["assetClass"].lower()), None)
+    energy_entry = next(
+        (e for e in data["assetCoverageMatrix"] if "energy" in e["assetClass"].lower()), None
+    )
     assert energy_entry is not None
     assert energy_entry["primaryProvider"] == "yfinance"

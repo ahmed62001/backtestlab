@@ -142,7 +142,10 @@ def test_unknown_symbol_is_404_and_does_not_reveal_registry(client):
 
 def test_bad_interval_and_limit_are_rejected(client, fake_provider):
     assert client.get("/api/v1/public/market/series?symbol=AAPL&interval=5m").status_code == 400
-    assert client.get("/api/v1/public/market/series?symbol=AAPL&interval=1D&limit=0").status_code == 400
+    assert (
+        client.get("/api/v1/public/market/series?symbol=AAPL&interval=1D&limit=0").status_code
+        == 400
+    )
     assert (
         client.get("/api/v1/public/market/series?symbol=AAPL&interval=1D&limit=999999").status_code
         == 400
@@ -207,9 +210,7 @@ def test_cache_is_isolated_per_symbol_and_interval(client, fake_provider):
 def test_identical_concurrent_requests_are_single_flight(client, fake_provider):
     with ThreadPoolExecutor(max_workers=8) as pool:
         futures = [
-            pool.submit(
-                client.get, "/api/v1/public/market/series?symbol=AAPL&interval=1D"
-            )
+            pool.submit(client.get, "/api/v1/public/market/series?symbol=AAPL&interval=1D")
             for _ in range(8)
         ]
         responses = [f.result() for f in futures]
@@ -256,7 +257,7 @@ def test_stale_fallback_is_labelled_and_bounded(client, monkeypatch):
 def test_public_response_has_no_cookies_or_secrets(client, fake_provider):
     r = client.get("/api/v1/public/market/series?symbol=AAPL&interval=1D")
     assert r.status_code == 200
-    assert "set-cookie" not in {k.lower() for k in r.headers.keys()}
+    assert "set-cookie" not in {k.lower() for k in r.headers}
     assert r.headers.get("cache-control", "").startswith("public")
     text = r.text.lower()
     for needle in ("api_key", "apikey", "authorization", "bearer ", "cachedir", "/home/"):
@@ -328,4 +329,3 @@ def test_users_cannot_read_or_delete_other_users_runs(client):
     assert client.delete(f"/api/v1/backtests/{rid}", headers=hb).status_code == 404
     # The owner still sees it afterwards.
     assert client.get(f"/api/v1/backtests/{rid}", headers=ha).status_code == 200
-

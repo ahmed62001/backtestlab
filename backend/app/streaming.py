@@ -52,7 +52,12 @@ log = logging.getLogger("backtestlab.streaming")
 
 
 def streaming_enabled() -> bool:
-    return os.environ.get("MARKET_STREAMING_ENABLED", "true").strip().lower() in ("1", "true", "yes", "on")
+    return os.environ.get("MARKET_STREAMING_ENABLED", "true").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    )
 
 
 def max_subscriptions() -> int:
@@ -88,8 +93,20 @@ def _config_status() -> str:
 # distinct requested symbols exceeds the configured cap, symbols earlier in
 # this list win.
 LIVE_PRIORITY: tuple[str, ...] = (
-    "BTC-USD", "EURUSD", "XAU/USD", "AAPL", "NVDA", "MSFT", "TSLA", "ETH-USD",
-    "GBPUSD", "USDJPY", "GOOGL", "AMZN", "META", "SPY",
+    "BTC-USD",
+    "EURUSD",
+    "XAU/USD",
+    "AAPL",
+    "NVDA",
+    "MSFT",
+    "TSLA",
+    "ETH-USD",
+    "GBPUSD",
+    "USDJPY",
+    "GOOGL",
+    "AMZN",
+    "META",
+    "SPY",
 )
 
 # Bounded per-client queue; overflow drops intermediate ticks (latest wins)
@@ -104,8 +121,8 @@ _CLIENT_QUEUE_SIZE = 200
 
 def stream_symbol_for(canonical: str) -> str:
     """Provider subscription symbol for a canonical registry symbol."""
-    from .instruments import get_instrument
     from .data_providers.twelvedata import TwelveDataProvider
+    from .instruments import get_instrument
 
     inst = get_instrument(canonical)
     if inst is not None:
@@ -117,8 +134,8 @@ def stream_symbol_for(canonical: str) -> str:
 
 def canonical_for_stream_symbol(stream_symbol: str) -> str | None:
     """Reverse map: provider symbol -> canonical registry symbol."""
-    from .instruments import list_instruments
     from .data_providers.twelvedata import TwelveDataProvider
+    from .instruments import list_instruments
 
     td = TwelveDataProvider()
     for inst in list_instruments():
@@ -310,12 +327,16 @@ class TwelveDataAdapter:
     async def subscribe(self, stream_symbols: list[str]) -> None:
         if not stream_symbols or self._ws is None:
             return
-        await self._ws.send(json.dumps({"action": "subscribe", "params": {"symbols": ",".join(stream_symbols)}}))
+        await self._ws.send(
+            json.dumps({"action": "subscribe", "params": {"symbols": ",".join(stream_symbols)}})
+        )
 
     async def unsubscribe(self, stream_symbols: list[str]) -> None:
         if not stream_symbols or self._ws is None:
             return
-        await self._ws.send(json.dumps({"action": "unsubscribe", "params": {"symbols": ",".join(stream_symbols)}}))
+        await self._ws.send(
+            json.dumps({"action": "unsubscribe", "params": {"symbols": ",".join(stream_symbols)}})
+        )
 
     # -- inbound --------------------------------------------------------------
     async def _dispatch(self, raw: str) -> None:
@@ -368,7 +389,9 @@ class StreamManager:
         self._clients: dict[str, _Client] = {}
         self._adapter: TwelveDataAdapter | None = None
         self._adapter_lock = threading.Lock()
-        self.status: str = "disconnected"  # disconnected|connecting|connected|reconnecting|not_configured|disabled
+        self.status: str = (
+            "disconnected"  # disconnected|connecting|connected|reconnecting|not_configured|disabled
+        )
         self._loop: asyncio.AbstractEventLoop | None = None
         self._upstream_synced: set[str] = set()
         self._latest_ticks: dict[str, Tick] = {}
@@ -544,7 +567,9 @@ class StreamManager:
                 symbols = [stream_symbol_for(s) for s in self.current_symbols]
                 if symbols:
                     asyncio.run_coroutine_threadsafe(adapter.subscribe(symbols), loop)
-            self._broadcast({"event": "stream_status", "status": "connected", "provider": "twelvedata"})
+            self._broadcast(
+                {"event": "stream_status", "status": "connected", "provider": "twelvedata"}
+            )
         elif status == "reconnecting":
             self.status = "reconnecting"
             self._broadcast({"event": "stream_status", "status": "reconnecting", **extra})
@@ -564,7 +589,11 @@ class StreamManager:
                                 c.symbols.discard(canonical)
                                 c.high_priority.discard(canonical)
                         self._broadcast(
-                            {"event": "subscription_error", "symbol": canonical, "reason": "provider_rejected"}
+                            {
+                                "event": "subscription_error",
+                                "symbol": canonical,
+                                "reason": "provider_rejected",
+                            }
                         )
 
     # -- fan-out --------------------------------------------------------------------
@@ -577,7 +606,8 @@ class StreamManager:
             elif tick.symbol == "BTC/USD":
                 self._latest_ticks["BTC-USD"] = tick
             targets = [
-                c for c in self._clients.values()
+                c
+                for c in self._clients.values()
                 if tick.symbol in c.symbols
                 or (tick.symbol == "BTC-USD" and "BTC/USD" in c.symbols)
                 or (tick.symbol == "BTC/USD" and "BTC-USD" in c.symbols)
@@ -597,7 +627,10 @@ class StreamManager:
                 # Slow consumer: drop (latest-wins on next tick) and flag once.
                 if not client.degraded:
                     client.degraded = True
-                    self._send_now(client, {"event": "stream_status", "status": "degraded", "reason": "slow_client"})
+                    self._send_now(
+                        client,
+                        {"event": "stream_status", "status": "degraded", "reason": "slow_client"},
+                    )
 
     def _broadcast(self, event: dict[str, Any]) -> None:
         with self._lock:

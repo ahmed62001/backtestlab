@@ -104,7 +104,9 @@ def test_stripe_webhook_signature_idempotency_and_lifecycle(monkeypatch):
         {
             "id": "evt_test_2",
             "type": "customer.subscription.deleted",
-            "data": {"object": {"id": "sub_test_1", "customer": "cus_test_1", "status": "canceled"}},
+            "data": {
+                "object": {"id": "sub_test_1", "customer": "cus_test_1", "status": "canceled"}
+            },
         }
     ).encode("utf-8")
     del_sig = hmac.new(

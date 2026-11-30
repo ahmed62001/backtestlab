@@ -107,7 +107,6 @@ def localize_intraday_index(
     return out
 
 
-
 def env_key_configured(env_var: str | None) -> bool:
     """True when a required key env var is present and not a placeholder."""
     if not env_var:
@@ -215,7 +214,11 @@ class VendorLoaderProvider(DataProvider):
 
             inst = get_instrument(symbol)
             asset_class = inst.asset_class if inst else None
-            exchange = str(inst.metadata.get("exchange")) if inst and inst.metadata.get("exchange") else None
+            exchange = (
+                str(inst.metadata.get("exchange"))
+                if inst and inst.metadata.get("exchange")
+                else None
+            )
         except Exception:  # noqa: BLE001
             asset_class, exchange = None, None
         return localize_intraday_index(

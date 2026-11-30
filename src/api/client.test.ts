@@ -68,7 +68,7 @@ describe('real API client Phase 1 defects', () => {
     const page2 = Array.from({ length: 5 }, (_, i) => ({ id: `bt-${200 + i}` }));
     const offsets: string[] = [];
     const fetchMock = vi.fn(async (url: string) => {
-      const u = new URL(String(url));
+      const u = new URL(String(url), 'http://localhost');
       const offset = u.searchParams.get('offset') ?? '';
       offsets.push(offset);
       return json(offset === '0' ? { items: page1, total: 205 } : { items: page2, total: 205 });

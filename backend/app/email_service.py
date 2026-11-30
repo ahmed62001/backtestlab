@@ -38,14 +38,21 @@ def is_email_configured() -> bool:
     return False
 
 
-def send_email(*, to_email: str, subject: str, text_body: str, html_body: str | None = None) -> bool:
+def send_email(
+    *, to_email: str, subject: str, text_body: str, html_body: str | None = None
+) -> bool:
     """Send an email via the configured provider. Returns True if sent, False if disabled/failed."""
     prov = email_provider_name()
     if prov == "none":
-        log.info("email delivery skipped (EMAIL_PROVIDER=none)", extra={"to": to_email, "subject": subject})
+        log.info(
+            "email delivery skipped (EMAIL_PROVIDER=none)",
+            extra={"to": to_email, "subject": subject},
+        )
         return False
 
-    from_addr = os.environ.get("EMAIL_FROM", os.environ.get("SMTP_FROM", "noreply@backtestlab.local"))
+    from_addr = os.environ.get(
+        "EMAIL_FROM", os.environ.get("SMTP_FROM", "noreply@backtestlab.local")
+    )
 
     if prov == "smtp":
         host = os.environ.get("SMTP_HOST", "").strip()

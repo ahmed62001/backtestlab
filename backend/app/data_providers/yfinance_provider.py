@@ -14,7 +14,7 @@ import threading
 import time
 from typing import Any
 
-from .base import Capabilities, Category, ERR_UNKNOWN_SYMBOL, ProviderError, classify_error
+from .base import ERR_UNKNOWN_SYMBOL, Capabilities, Category, ProviderError, classify_error
 from .vendor_shim import VendorLoaderProvider
 
 _YF_INTRADAY_MAX_DAYS: dict[str, int] = {
@@ -94,9 +94,7 @@ class YFinanceProvider(VendorLoaderProvider):
                 return earliest.isoformat()
         return start
 
-    def fetch_ohlcv_raw(
-        self, symbol: str, start: str, end: str, interval: str = "1D"
-    ):
+    def fetch_ohlcv_raw(self, symbol: str, start: str, end: str, interval: str = "1D"):
         yf_sym = self._map_symbol(symbol)
         eff_start = self._clamp_intraday_start(start, end, interval)
         return super().fetch_ohlcv_raw(yf_sym, eff_start, end, interval=interval)
@@ -116,7 +114,9 @@ class YFinanceProvider(VendorLoaderProvider):
         try:
             import yfinance as yf  # noqa: PLC0415
         except Exception as e:
-            raise ProviderError(self.id, "PROVIDER_NOT_CONFIGURED", f"yfinance not installed: {e}") from e
+            raise ProviderError(
+                self.id, "PROVIDER_NOT_CONFIGURED", f"yfinance not installed: {e}"
+            ) from e
 
         yf_sym = self._map_symbol(symbol)
         try:
