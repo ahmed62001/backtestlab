@@ -110,6 +110,9 @@ jobs:
       - run: docker build -t backtestlab/backend ./backend
       - run: docker build -t backtestlab/frontend -f Dockerfile.frontend .
       - run: docker compose config
+        env:
+          POSTGRES_PASSWORD: ci-config-check-password
+          LOCAL_JWT_SECRET: ci-config-check-secret-0123456789abcdef
 
   # ---- Playwright E2E (Phase 11) ----
   # Real browser test against the real backend + seeded synthetic data:
