@@ -114,7 +114,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 
 ### Option 2: Local Development
 
-**Prerequisites:** Python 3.13+, Node.js 20+, npm.
+**Prerequisites:** Python 3.13+, Node.js 22+, npm.
 
 ```bash
 # 1. Frontend dependencies

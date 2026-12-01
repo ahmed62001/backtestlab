@@ -76,6 +76,24 @@ _crypto_exchanges_lock = threading.Lock()
 _REFERENCE_CACHE_TTL_S = 3600.0
 
 
+def _opt_float(val: Any) -> float | None:
+    """Parse an optional numeric quote field without passing None to float()."""
+    if val is None or val == "":
+        return None
+    return float(val)
+
+
+def _safe_float_vol(val: Any) -> float:
+    parsed = _opt_float(val)
+    return parsed if parsed is not None else 0.0
+
+
+def _opt_int(val: Any) -> int:
+    if val is None or val == "":
+        return 0
+    return int(val)
+
+
 class TwelveDataProvider(DataProvider):
     id = "twelvedata"
     name_en = "TwelveData (multi-asset)"
@@ -643,22 +661,12 @@ class TwelveDataProvider(DataProvider):
                         price = float(raw_item.get("close") or raw_item.get("price") or 0.0)
                         if not math.isfinite(price) or price <= 0.0:
                             continue
-                        prev_close_val = raw_item.get("previous_close")
-                        prev_close = (
-                            float(prev_close_val) if prev_close_val not in (None, "") else None
-                        )
-                        change_val = raw_item.get("change")
-                        change = float(change_val) if change_val not in (None, "") else None
-                        change_pct_val = raw_item.get("percent_change")
-                        change_pct = (
-                            float(change_pct_val) if change_pct_val not in (None, "") else None
-                        )
-                        high_val = raw_item.get("high")
-                        day_high = float(high_val) if high_val not in (None, "") else None
-                        low_val = raw_item.get("low")
-                        day_low = float(low_val) if low_val not in (None, "") else None
-                        vol_val = raw_item.get("volume")
-                        volume = float(vol_val) if vol_val not in (None, "") else 0.0
+                        prev_close = _opt_float(raw_item.get("previous_close"))
+                        change = _opt_float(raw_item.get("change"))
+                        change_pct = _opt_float(raw_item.get("percent_change"))
+                        day_high = _opt_float(raw_item.get("high"))
+                        day_low = _opt_float(raw_item.get("low"))
+                        volume = _safe_float_vol(raw_item.get("volume"))
                         raw_open = raw_item.get("is_market_open")
                         is_open = bool(raw_open) if raw_open is not None else False
                         if not is_open:
@@ -690,8 +698,7 @@ class TwelveDataProvider(DataProvider):
                         datetime_str = str(raw_item.get("datetime") or "")
                         exchange_str = str(raw_item.get("exchange") or "")
                         currency_str = str(raw_item.get("currency") or "")
-                        ts_val = raw_item.get("timestamp")
-                        timestamp = int(ts_val) if ts_val not in (None, "") else 0
+                        timestamp = _opt_int(raw_item.get("timestamp"))
 
                         # Re-verify change / changePct against previous close
                         if prev_close and prev_close > 0:

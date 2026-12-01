@@ -54,7 +54,7 @@ def get_redis():
     with _lock:
         if _client is not None and _client_url == url:
             return _client
-        import redis  # type: ignore[import-not-found]
+        import redis
 
         _client = redis.Redis.from_url(
             url,

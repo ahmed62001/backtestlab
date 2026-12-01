@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: {node-version: 20, cache: 'npm'}
+        with: {node-version: 22, cache: 'npm'}
       - run: npm ci
       - run: npm run verify
 
@@ -97,7 +97,7 @@ jobs:
       - run: pip-audit -r backend/requirements.txt -r backend/requirements-providers.txt -r backend/requirements-dev.txt
       - run: "! grep -rniE 'agpl|affero' backend/requirements.txt backend/requirements-providers.txt backend/requirements-dev.txt"
       - uses: actions/setup-node@v4
-        with: {node-version: 20, cache: 'npm'}
+        with: {node-version: 22, cache: 'npm'}
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
 
@@ -121,7 +121,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: {node-version: 20, cache: 'npm'}
+        with: {node-version: 22, cache: 'npm'}
       - uses: actions/setup-python@v5
         with: {python-version: '3.13', cache: 'pip'}
       - run: npm ci

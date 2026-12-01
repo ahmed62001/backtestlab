@@ -24,7 +24,7 @@ import datetime as dt
 try:  # pragma: no cover - zoneinfo is available on every supported Python
     from zoneinfo import ZoneInfo
 
-    ET = ZoneInfo("America/New_York")
+    ET: dt.tzinfo = ZoneInfo("America/New_York")
 except Exception:  # pragma: no cover
     ET = dt.timezone(dt.timedelta(hours=-5))
 

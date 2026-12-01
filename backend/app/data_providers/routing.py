@@ -142,7 +142,9 @@ def resolve_provider_for_instrument(
         if explicit_default == "local":
             try:
                 p = _ALL["local"]()
-                p._resolve(symbol)
+                resolve_fn = getattr(p, "_resolve", None)
+                if callable(resolve_fn):
+                    resolve_fn(symbol)
                 return get_provider("local", user_id=user_id)
             except Exception:
                 pass
